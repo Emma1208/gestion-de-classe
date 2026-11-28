@@ -43,6 +43,14 @@
       "sexe": "M"
     },
     {
+      "id": 94,
+      "classe": "7ème",
+      "option": "Éducation de base",
+      "cours": "Algèbre, Géométrie, Statistiques, Arithmétique",
+      "nom": "ILONDO MUNGU",
+      "sexe": "M"
+    },
+    {
       "id": 53,
       "classe": "7ème",
       "option": "Éducation de base",
@@ -1558,5 +1566,5 @@
   "app": "Gestion de classe",
   "version": 1,
   "cle_localStorage": "cahier_cotation_v7_data",
-  "ts": 1795882300850
+  "ts": 1795882337162
 }
