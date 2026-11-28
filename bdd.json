@@ -1440,6 +1440,9 @@
     },
     "7ème||Éducation de base||Algèbre||93": {
       "p1_ie1": "20"
+    },
+    "7ème||Éducation de base||Algèbre||94": {
+      "p1_ie1": "27"
     }
   },
   "maxima": {
@@ -1634,5 +1637,5 @@
   "app": "Gestion de classe",
   "version": 1,
   "cle_localStorage": "cahier_cotation_v7_data",
-  "ts": 1795884184391
+  "ts": 1795884252647
 }
