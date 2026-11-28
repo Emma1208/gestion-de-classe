@@ -1193,7 +1193,7 @@ init();
         throw new Error(e.message || "HTTP " + res.status);
       }
       const data = await res.json();
-      sha = data.content.sha;
+      sha = data.sha || (data.content && data.content.sha);
       // CRITIQUE : aligner le ts local sur celui envoyé, sinon le pull suivant écrase les saisies
       lastLocalTs = ts;
       dirty = false;
