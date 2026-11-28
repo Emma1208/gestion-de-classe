@@ -1459,7 +1459,7 @@
       "p1_ie1": "15"
     },
     "7ème||Éducation de base||Géométrie||92": {
-      "p2_ie1": "2"
+      "p2_ie1": "7"
     },
     "7ème||Éducation de base||Géométrie||93": {
       "p2_ie1": "6"
@@ -1657,5 +1657,5 @@
   "app": "Gestion de classe",
   "version": 1,
   "cle_localStorage": "cahier_cotation_v7_data",
-  "ts": 1795886205436
+  "ts": 1795886209540
 }
