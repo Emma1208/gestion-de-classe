@@ -243,6 +243,14 @@
       "sexe": "M"
     },
     {
+      "id": 95,
+      "classe": "7ème",
+      "option": "Éducation de base",
+      "cours": "Algèbre, Géométrie, Statistiques, Arithmétique",
+      "nom": "NZUANA RHEMA",
+      "sexe": "F"
+    },
+    {
       "id": 86,
       "classe": "7ème",
       "option": "Éducation de base",
@@ -1566,5 +1574,5 @@
   "app": "Gestion de classe",
   "version": 1,
   "cle_localStorage": "cahier_cotation_v7_data",
-  "ts": 1795882337162
+  "ts": 1795882374335
 }
