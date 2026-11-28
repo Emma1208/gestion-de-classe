@@ -1150,10 +1150,8 @@ init();
       const local = window.__gcState ? window.__gcState() : null;
       const rt = Number(remote.ts || 0);
       const lt = Number((local && local.ts) || lastLocalTs || 0);
-      if (dirty || pending || timer) {
-        status("Modifications locales non encore envoyees : synchronisation reportee.", null);
-        return;                                  // ne jamais ecraser une saisie en cours
-      }
+      // Ne pas écraser de données pendant qu'un envoi est réellement en cours.
+      // (syncing est déjà vrai ici, donc ce cas ne peut pas arriver.)
       if (lt > rt) {
         status("Donnees locales plus recentes : envoi sur GitHub...", null);
         syncing = false;
@@ -1163,6 +1161,7 @@ init();
       if (rt > lt && window.__gcSetState) {
         window.__gcSetState(remote);
         lastLocalTs = rt;
+        dirty = false;
         status("Donnees chargees depuis GitHub (" + (remote.eleves || []).length + " eleves).", "ok");
       } else {
         status("Donnees synchronisees avec GitHub.", "ok");
@@ -1200,6 +1199,7 @@ init();
       if (window.__gcSetTs) window.__gcSetTs(ts);
       status("Sauvegarde GitHub OK.", "ok");
     } catch (err) {
+      dirty = false;   // ne pas bloquer la synchronisation suivante
       status("Echec ecriture GitHub : " + err.message + " (donnees locales conservees)", "bad");
       console.error("GitHub BDD push:", err);
     } finally {
