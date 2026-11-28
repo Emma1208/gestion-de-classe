@@ -1481,6 +1481,9 @@
     },
     "7ème||Éducation de base||Géométrie||88": {
       "p2_ie1": "10"
+    },
+    "7ème||Éducation de base||Géométrie||95": {
+      "p2_ie1": "10"
     }
   },
   "maxima": {
@@ -1675,5 +1678,5 @@
   "app": "Gestion de classe",
   "version": 1,
   "cle_localStorage": "cahier_cotation_v7_data",
-  "ts": 1795886312437
+  "ts": 1795886332269
 }
