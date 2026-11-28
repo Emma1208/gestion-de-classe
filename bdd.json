@@ -1374,7 +1374,8 @@
     },
     "7ème||Éducation de base||Algèbre||55": {
       "p2_pres": "40.0",
-      "p2_ie1": "12"
+      "p2_ie1": "12",
+      "p1_ie1": "29"
     },
     "7ème||Éducation de base||Algèbre||66": {
       "p2_pres": "40.0"
@@ -1606,5 +1607,5 @@
   "app": "Gestion de classe",
   "version": 1,
   "cle_localStorage": "cahier_cotation_v7_data",
-  "ts": 1795883341951
+  "ts": 1795883358801
 }
