@@ -1426,7 +1426,8 @@
     },
     "7ème||Éducation de base||Algèbre||81": {
       "p2_pres": "40.0",
-      "p2_ie1": "12"
+      "p2_ie1": "12",
+      "p1_ie1": "25"
     },
     "3ème||Commercial||Mathématiques Financières||50": {
       "p2_pres": "20.0"
@@ -1643,5 +1644,5 @@
   "app": "Gestion de classe",
   "version": 1,
   "cle_localStorage": "cahier_cotation_v7_data",
-  "ts": 1795884333790
+  "ts": 1795884367225
 }
