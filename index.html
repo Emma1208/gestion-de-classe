@@ -346,7 +346,7 @@ footer span{margin-right:auto}
     <label class="f" style="margin-bottom:10px">Utilisateur / Org<input type="text" id="gh-owner" placeholder="Emma1208"></label>
     <label class="f" style="margin-bottom:10px">Depot<input type="text" id="gh-repo" placeholder="gestion-de-classe"></label>
     <label class="f" style="margin-bottom:10px">Chemin du fichier<input type="text" id="gh-path" placeholder="bdd.json"></label>
-    <label class="f" style="margin-bottom:14px">Personal Access Token (PAT)<input type="password" id="gh-token" placeholder="ghp_xxxxxxxxxxxx"></label>
+    <label class="f" style="margin-bottom:14px">Authentification<input type="text" id="gh-token" value="Proxy actif" readonly placeholder="ghp_xxxxxxxxxxxx"></label>
     <div class="actions" style="margin:0">
       <button class="btn" id="gh-save" type="button">Enregistrer & Connecter</button>
       <button class="btn alt" id="gh-cancel" type="button">Fermer</button>
@@ -1092,7 +1092,7 @@ init();
     owner: "Emma1208",
     repo: "gestion-de-classe",
     path: "bdd.json",
-    token: ""
+    token: "proxy"
   };
   let sha = "";
   let timer = null;
@@ -1106,7 +1106,7 @@ init();
     try { saved = JSON.parse(localStorage.getItem(GH_KEY) || "{}"); } catch (e) {}
     return Object.assign({}, GH_DEFAULTS, saved);
   }
-  function connected() { const c = creds(); return !!(c.owner && c.repo && c.path && c.token); }
+  function connected() { const c = creds(); return !!(c.owner && c.repo && c.path); }
   function status(msg, kind) {
     const el = document.getElementById("bdd-status");
     if (!el) return;
@@ -1114,11 +1114,11 @@ init();
     el.style.color = kind === "ok" ? "var(--ok)" : kind === "bad" ? "var(--bad)" : "var(--mut)";
   }
   function apiUrl(c) {
-    return "https://api.github.com/repos/" + encodeURIComponent(c.owner) + "/" +
-           encodeURIComponent(c.repo) + "/contents/" + c.path;
+    return "https://hermes-pat-proxy.kakesamudimba.workers.dev/?repo=" +
+           encodeURIComponent(c.owner) + "/" + encodeURIComponent(c.repo) + "&path=" + encodeURIComponent(c.path);
   }
   function headers(c) {
-    return { "Authorization": "token " + c.token,
+    return { "X-App-Key": "DIEU12@.com",
              "Accept": "application/vnd.github.v3+json",
              "Content-Type": "application/json" };
   }
@@ -1244,7 +1244,7 @@ init();
         path: document.getElementById("gh-path").value.trim() || "bdd.json",
         token: document.getElementById("gh-token").value.trim()
       };
-      if (!c.owner || !c.repo || !c.token) { status("Renseignez owner, repo et token.", "bad"); return; }
+      if (!c.owner || !c.repo) { status("Renseignez owner, repo et token.", "bad"); return; }
       localStorage.setItem(GH_KEY, JSON.stringify(c));
       document.getElementById("gh-config-box").style.display = "none";
       sha = "";
