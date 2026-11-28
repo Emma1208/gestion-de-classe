@@ -699,6 +699,14 @@
       "sexe": "M"
     },
     {
+      "id": 91,
+      "classe": "2ème",
+      "option": "Commercial",
+      "cours": "Comptabilité",
+      "nom": "Lucie tmmp",
+      "sexe": "M"
+    },
+    {
       "id": 89,
       "classe": "2ème",
       "option": "Commercial",
@@ -1534,5 +1542,5 @@
   "app": "Gestion de classe",
   "version": 1,
   "cle_localStorage": "cahier_cotation_v7_data",
-  "ts": 1795873860373
+  "ts": 1795879149951
 }
