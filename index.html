@@ -1108,12 +1108,12 @@ init();
   const url = () => WORKER + "/?repo=data";
 
   function startOAuth() {
-    const redirect = encodeURIComponent(location.origin + location.pathname);
     const state = Math.random().toString(36).slice(2);
     sessionStorage.setItem("gh_state", state);
-    // Ne pas envoyer redirect_uri : GitHub utilise celui enregistre dans l'OAuth App
+    // Redirect_uri explicite et identique a celui enregistre dans l'OAuth App
+    const redirect = encodeURIComponent("https://emma1208.github.io/gestion-de-classe/");
     location.href = "https://github.com/login/oauth/authorize?client_id=" +
-      CLIENT_ID + "&scope=read:user&state=" + state;
+      CLIENT_ID + "&redirect_uri=" + redirect + "&scope=read:user&state=" + state;
   }
   function handleCallback() {
     const p = new URLSearchParams(location.search);
