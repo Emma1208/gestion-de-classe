@@ -329,6 +329,9 @@ footer span{margin-right:auto}
 
 <footer>
   <span id="bdd-status">Données enregistrées dans ce navigateur.</span>
+  <button class="btn" id="gh-login">🔐 Continuer avec GitHub</button>
+  <button class="btn alt" id="gh-pull">↘️ Charger de GitHub</button>
+  <button class="btn alt" id="gh-push">↗️ Envoyer sur GitHub</button>
   <button class="btn alt" id="bk-out">Sauvegarder les données (JSON)</button>
   <button class="btn alt" id="bk-in">Restaurer une sauvegarde</button>
   <input type="file" id="bk-file" accept="application/json" hidden>
@@ -1150,5 +1153,109 @@ if ("serviceWorker" in navigator) {
 </script>
 
 
+<script>
+/*
+ * Nouveau pont OAuth - Gestion de classe (nouveau depart).
+ * Remplacer CLIENT_ID et WORKER par les nouvelles valeurs.
+ */
+(function () {
+  const WORKER = "https://gc-auth.kakesamudimba.workers.dev";
+  const CLIENT_ID = "Ov23li5cNjhyLl2blOyF";
+  const K = "gc_access_token";
+  let sha = "", syncing = false, pending = false, timer = null;
+
+  const token = () => localStorage.getItem(K) || "";
+  const connected = () => !!token();
+  const H = (json) => {
+    const h = { Authorization: "Bearer " + token() };
+    if (json) h["Content-Type"] = "application/json";
+    return h;
+  };
+  const status = (msg, kind) => {
+    const el = document.getElementById("bdd-status");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = kind === "ok" ? "var(--ok)" : kind === "bad" ? "var(--bad)" : "var(--mut)";
+  };
+
+  function startOAuth() {
+    const state = Math.random().toString(36).slice(2);
+    sessionStorage.setItem("gc_state", state);
+    location.href = "https://github.com/login/oauth/authorize?client_id=" +
+      CLIENT_ID + "&scope=read:user&state=" + state;
+  }
+  function handleCallback() {
+    const p = new URLSearchParams(location.search);
+    const code = p.get("code"), state = p.get("state");
+    if (!code || state !== sessionStorage.getItem("gc_state")) return null;
+    history.replaceState(null, "", location.pathname);
+    return code;
+  }
+  async function exchange(code) {
+    const r = await fetch(WORKER + "/token?code=" + encodeURIComponent(code));
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    localStorage.setItem(K, d.access_token);
+  }
+
+  async function pull(silent) {
+    if (!connected() || syncing) return;
+    syncing = true;
+    if (!silent) status("Lecture GitHub...", null);
+    try {
+      const res = await fetch(WORKER + "/?repo=data", { headers: H(false) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const info = await res.json(); sha = info.sha || "";
+      if (info.empty || !info.content) { status("Connecte : " + info.login + " (aucune donnee)", "ok"); return; }
+      const remote = JSON.parse(decodeURIComponent(escape(atob(info.content.replace(/\s/g, "")))));
+      const local = window.__gcState ? window.__gcState() : null;
+      const rt = Number(remote.ts || 0), lt = Number((local && local.ts) || 0);
+      if (lt > rt) { syncing = false; await push(true); return; }
+      if (rt > lt && window.__gcSetState) {
+        window.__gcSetState(remote);
+        status("Charge (" + (remote.eleves || []).length + " eleves) · " + info.login, "ok");
+      } else status("Synchronise · " + info.login, "ok");
+    } catch (e) { status("Echec lecture : " + e.message, "bad"); }
+    finally { syncing = false; }
+  }
+  async function push(force) {
+    if (!connected()) return;
+    if (syncing && !force) { pending = true; return; }
+    syncing = true; pending = false;
+    status("Sauvegarde GitHub...", null);
+    try {
+      const data = window.__gcState ? window.__gcState() : {};
+      data.ts = Date.now();
+      const content = btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2))));
+      const res = await fetch(WORKER + "/?repo=data", {
+        method: "PUT", headers: H(true), body: JSON.stringify({ content })
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const d = await res.json(); sha = d.sha || sha;
+      status("Sauvegarde OK · " + (d.login || ""), "ok");
+    } catch (e) { status("Echec ecriture : " + e.message, "bad"); }
+    finally { syncing = false; if (pending) { pending = false; setTimeout(() => push(), 800); } }
+  }
+  function schedulePush() {
+    if (!connected()) return;
+    if (timer) return;
+    timer = setTimeout(() => { timer = null; push(); }, 1200);
+  }
+  function init() {
+    const b = document.getElementById("gh-login");
+    if (b) b.onclick = startOAuth;
+    const p = document.getElementById("gh-pull");
+    if (p) p.onclick = () => pull();
+    const s = document.getElementById("gh-push");
+    if (s) s.onclick = () => push(true);
+    const code = handleCallback();
+    if (code) exchange(code).then(() => pull(true)).catch(e => status("Connexion : " + e.message, "bad"));
+    if (connected()) { status("Connecte GitHub", "ok"); pull(true); setInterval(() => pull(true), 120000); }
+  }
+  window.GitHubBDD = { isConnected: connected, schedulePush, pull, push, status };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
 </body>
 </html>
