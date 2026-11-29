@@ -329,9 +329,6 @@ footer span{margin-right:auto}
 
 <footer>
   <span id="bdd-status">Données enregistrées dans ce navigateur.</span>
-  <button class="btn" id="gh-login">🔐 Continuer avec GitHub</button>
-  <button class="btn alt" id="gh-pull">↘️ Charger de GitHub</button>
-  <button class="btn alt" id="gh-push">↗️ Envoyer sur GitHub</button>
   <button class="btn alt" id="bk-out">Sauvegarder les données (JSON)</button>
   <button class="btn alt" id="bk-in">Restaurer une sauvegarde</button>
   <input type="file" id="bk-file" accept="application/json" hidden>
@@ -409,7 +406,7 @@ window.__gcSetState = value => {
 function load(){
   try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&Array.isArray(p.eleves)){state=Object.assign(fresh(),p);state.eleves=sortEl(state.eleves);}}}catch(e){}
 }
-function save(){try{const ordered={...state,eleves:sortEl(state.eleves)};localStorage.setItem(KEY,JSON.stringify(ordered));state.eleves=ordered.eleves;if(window.GitHubBDD&&window.GitHubBDD.isConnected())window.GitHubBDD.schedulePush();return true;}catch(e){toast("Enregistrement impossible dans ce navigateur.");return false;}}
+function save(){try{const ordered={...state,eleves:sortEl(state.eleves)};localStorage.setItem(KEY,JSON.stringify(ordered));state.eleves=ordered.eleves;return true;}catch(e){toast("Enregistrement impossible dans ce navigateur.");return false;}}
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2200);}
 
 const optsFor=c=>[...new Set([...(BASE[c]||[]),...((state.customOptions||{})[c]||[])])];
@@ -1086,121 +1083,7 @@ init();
 
 <!-- Pont GitHub BDD : lecture/ecriture de bdd.json avec PAT -->
 <script>
-(function () {
-  const WORKER = "https://gestion-classe-multi.kakesamudimba.workers.dev";
-  const CLIENT_ID = "0v23l2i1i1v3gXgPbcZrg";
-  const K = "gh_oauth_access";
-  let sha = "", syncing = false, pending = false, timer = null;
 
-  const token = () => localStorage.getItem(K) || "";
-  const connected = () => !!token();
-  const H = (json) => {
-    const h = { Authorization: "Bearer " + token() };
-    if (json) h["Content-Type"] = "application/json";
-    return h;
-  };
-  const status = (msg, kind) => {
-    const el = document.getElementById("bdd-status");
-    if (!el) return;
-    el.textContent = msg;
-    el.style.color = kind === "ok" ? "var(--ok)" : kind === "bad" ? "var(--bad)" : "var(--mut)";
-  };
-  const url = () => WORKER + "/?repo=data";
-
-  function startOAuth() {
-    const state = Math.random().toString(36).slice(2);
-    sessionStorage.setItem("gh_state", state);
-    // Redirect_uri explicite et identique a celui enregistre dans l'OAuth App
-    const redirect = encodeURIComponent("https://emma1208.github.io/gestion-de-classe/");
-    location.href = "https://github.com/login/oauth/authorize?client_id=" +
-      CLIENT_ID + "&redirect_uri=" + redirect + "&scope=read:user&state=" + state;
-  }
-  function handleCallback() {
-    const p = new URLSearchParams(location.search);
-    const code = p.get("code"), state = p.get("state");
-    if (!code) return null;
-    if (state !== sessionStorage.getItem("gh_state")) return null;
-    history.replaceState(null, "", location.pathname);
-    return code;
-  }
-  async function exchange(code) {
-    const r = await fetch(WORKER + "/token?code=" + encodeURIComponent(code));
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const d = await r.json();
-    localStorage.setItem(K, d.access_token);
-    return d;
-  }
-  function saveTokens(d) { /* pas de refresh avec tokens non-expirants */ }
-
-  async function pull(silent) {
-    if (!connected() || syncing) return;
-    syncing = true;
-    if (!silent) status("Lecture de vos données sur GitHub...", null);
-    try {
-      const res = await fetch(url(), { headers: H(false) });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const info = await res.json(); saveTokens(info);
-      sha = info.sha || "";
-      if (info.empty || !info.content) {
-        status("Connecté en tant que " + (info.login || "?") + " · aucune donnée encore.", "ok");
-        return;
-      }
-      const txt = decodeURIComponent(escape(atob(info.content.replace(/\\s/g, ""))));
-      const remote = JSON.parse(txt);
-      const local = window.__gcState ? window.__gcState() : null;
-      const rt = Number(remote.ts || 0), lt = Number((local && local.ts) || 0);
-      if (lt > rt) { status("Données locales plus récentes : envoi...", null); syncing = false; await push(true); return; }
-      if (rt > lt && window.__gcSetState) {
-        window.__gcSetState(remote);
-        status("Données chargées (" + (remote.eleves || []).length + " élèves) · " + info.login, "ok");
-      } else status("Synchronisé · " + info.login, "ok");
-    } catch (err) {
-      status("Échec lecture : " + err.message, "bad");
-    } finally { syncing = false; }
-  }
-  async function push(force) {
-    if (!connected()) return;
-    if (syncing && !force) { pending = true; return; }
-    syncing = true; pending = false;
-    status("Sauvegarde sur GitHub...", null);
-    try {
-      const data = window.__gcState ? window.__gcState() : {};
-      data.ts = Date.now();
-      const content = btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2))));
-      const res = await fetch(url(), { method: "PUT", headers: H(true), body: JSON.stringify({ content }) });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const d = await res.json(); saveTokens(d);
-      sha = d.sha || sha;
-      status("Sauvegardé · " + (d.login || ""), "ok");
-    } catch (err) {
-      status("Échec écriture : " + err.message + " (données locales conservées)", "bad");
-    } finally {
-      syncing = false;
-      if (pending) { pending = false; setTimeout(() => push(), 800); }
-    }
-  }
-  function schedulePush() {
-    if (!connected()) return;
-    status("Modifications en attente...", null);
-    if (timer) return;
-    timer = setTimeout(() => { timer = null; push(); }, 1200);
-  }
-  function init() {
-    const btn = document.getElementById("gh-login");
-    if (btn) btn.onclick = startOAuth;
-    const pullBtn = document.getElementById("gh-pull");
-    if (pullBtn) pullBtn.onclick = () => pull();
-    const pushBtn = document.getElementById("gh-push");
-    if (pushBtn) pushBtn.onclick = () => push(true);
-    const code = handleCallback();
-    if (code) exchange(code).then(() => pull(true)).catch(e => status("Connexion échouée : " + e.message, "bad"));
-    if (connected()) { status("Connecté avec GitHub.", "ok"); pull(true); setInterval(() => pull(true), 120000); }
-    else status("Connectez-vous avec GitHub pour synchroniser vos données.", null);
-  }
-  window.GitHubBDD = { isConnected: connected, schedulePush, pull, push, status, connect: startOAuth };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
-})();
 </script>
 
 
